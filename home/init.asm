@@ -89,10 +89,6 @@ DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC
 
 	ld a, LCDC_DEFAULT
 	ldh [rLCDC], a
-	; pokered-deaf: disable the APU entirely
-	xor a
-	ldh [rNR52], a
-
 	ld a, 16
 	ldh [hSoftReset], a
 	call StopAllSounds
@@ -101,7 +97,9 @@ DEF LCDC_DEFAULT EQU LCDC_ON | LCDC_WIN_9C00 | LCDC_WIN_ON | LCDC_BLOCK21 | LCDC
 
 	predef LoadSGB
 
-	; pokered-deaf: audio bank setup removed
+	ld a, BANK(SFX_Shooting_Star)
+	ld [wAudioROMBank], a
+	ld [wAudioSavedROMBank], a
 	ld a, $9c
 	ldh [hAutoBGTransferDest + 1], a
 	xor a
@@ -127,6 +125,13 @@ ClearVram::
 	jp FillMemory
 
 
-; pokered-deaf: audio stop is a no-op
 StopAllSounds::
-	ret
+	ld a, BANK("Audio Engine 1")
+	ld [wAudioROMBank], a
+	ld [wAudioSavedROMBank], a
+	xor a
+	ld [wAudioFadeOutControl], a
+	ld [wNewSoundID], a
+	ld [wLastMusicSoundID], a
+	dec a
+	jp PlaySound
