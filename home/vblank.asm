@@ -50,7 +50,27 @@ VBlank::
 	ldh [hFrameCounter], a
 
 .skipDec
-	; pokered-deaf: audio engine tick removed to free ~5-10% of frame time
+	call FadeOutAudio
+
+	ld a, [wAudioROMBank] ; music ROM bank
+	ldh [hLoadedROMBank], a
+	ld [rROMB], a
+
+	cp BANK(Audio1_UpdateMusic)
+	jr nz, .checkForAudio2
+.audio1
+	call Audio1_UpdateMusic
+	jr .afterMusic
+.checkForAudio2
+	cp BANK(Audio2_UpdateMusic)
+	jr nz, .audio3
+.audio2
+	call Music_DoLowHealthAlarm
+	call Audio2_UpdateMusic
+	jr .afterMusic
+.audio3
+	call Audio3_UpdateMusic
+.afterMusic
 
 	farcall TrackPlayTime ; keep track of time played
 
