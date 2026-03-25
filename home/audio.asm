@@ -67,36 +67,7 @@ PlayDefaultMusicCommon::
 	jp PlaySound
 
 UpdateMusic6Times::
-; This is called when entering a map, before fading out the current music and
-; playing the default music (i.e. the map's music or biking/surfing music).
-	ld a, [wAudioROMBank]
-	ld b, a
-	cp BANK(Audio1_UpdateMusic)
-	jr nz, .checkForAudio2
-; audio 1
-	ld hl, Audio1_UpdateMusic
-	jr .next
-
-.checkForAudio2
-	cp BANK(Audio2_UpdateMusic)
-	jr nz, .audio3
-; audio 2
-	ld hl, Audio2_UpdateMusic
-	jr .next
-
-.audio3
-	ld hl, Audio3_UpdateMusic
-
-.next
-	ld c, 6
-.loop
-	push bc
-	push hl
-	call Bankswitch
-	pop hl
-	pop bc
-	dec c
-	jr nz, .loop
+; pokered-deaf: no audio engine to tick, just return.
 	ret
 
 CompareMapMusicBankWithCurrentBank::
@@ -136,7 +107,8 @@ PlayMusic::
 	ld [wAudioSavedROMBank], a
 	ld a, b
 
-; plays music specified by a. If value is $ff, music is stopped
+; pokered-deaf: plays nothing, but preserves the sound ID in wNewSoundID
+; so MegaGB link code can read it and forward to the Genesis.
 PlaySound::
 	push hl
 	push de
@@ -152,60 +124,18 @@ PlaySound::
 	ld [wChannelSoundIDs + CHAN8], a
 .next
 	ld a, [wAudioFadeOutControl]
-	and a ; has a fade-out length been specified?
+	and a
 	jr z, .noFadeOut
 	ld a, [wNewSoundID]
-	and a ; is the new sound ID 0?
-	jr z, .done ; if so, do nothing
-	xor a
-	ld [wNewSoundID], a
-	ld a, [wLastMusicSoundID]
-	cp $ff ; has the music been stopped?
-	jr nz, .fadeOut ; if not, fade out the current music
-; If it has been stopped, start playing the new music immediately.
+	and a
+	jr z, .done
+	; pokered-deaf: skip fade-out processing, just record the new sound
 	xor a
 	ld [wAudioFadeOutControl], a
 .noFadeOut
-	xor a
+	; pokered-deaf: store sound ID for MegaGB, skip audio engine bankswitch
+	ld a, b
 	ld [wNewSoundID], a
-	ldh a, [hLoadedROMBank]
-	ldh [hSavedROMBank], a
-	ld a, [wAudioROMBank]
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
-	cp BANK(Audio1_PlaySound)
-	jr nz, .checkForAudio2
-; audio 1
-	ld a, b
-	call Audio1_PlaySound
-	jr .next2
-
-.checkForAudio2
-	cp BANK(Audio2_PlaySound)
-	jr nz, .audio3
-; audio 2
-	ld a, b
-	call Audio2_PlaySound
-	jr .next2
-
-.audio3
-	ld a, b
-	call Audio3_PlaySound
-
-.next2
-	ldh a, [hSavedROMBank]
-	ldh [hLoadedROMBank], a
-	ld [rROMB], a
-	jr .done
-
-.fadeOut
-	ld a, b
-	ld [wLastMusicSoundID], a
-	ld a, [wAudioFadeOutControl]
-	ld [wAudioFadeOutCounterReloadValue], a
-	ld [wAudioFadeOutCounter], a
-	ld a, b
-	ld [wAudioFadeOutControl], a
 
 .done
 	pop bc
